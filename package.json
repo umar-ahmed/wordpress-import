@@ -9,7 +9,8 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "pack": "npx framer-plugin-tools@latest pack",
-    "test": "node --experimental-strip-types --test ./tests/*.test.ts"
+    "test": "vitest",
+    "test:ui": "vitest --ui"
   },
   "dependencies": {
     "framer-plugin": "^3",
@@ -19,21 +20,21 @@
   },
   "devDependencies": {
     "@eslint/js": "^9",
-    "@types/jsdom": "^21.1.7",
     "@types/node": "^24.2.0",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@vitejs/plugin-react": "^4.3.1",
     "@vitejs/plugin-react-swc": "^3",
+    "@vitest/ui": "^3.2.4",
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.9",
     "globals": "^15.9.0",
-    "jsdom": "^26.1.0",
     "typescript": "^5.3",
     "typescript-eslint": "^8.0.1",
     "vite": "^6",
-    "vite-plugin-framer": "^1"
+    "vite-plugin-framer": "^1",
+    "vitest": "^3.2.4"
   },
   "packageManager": "yarn@4.9.2"
 }

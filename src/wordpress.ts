@@ -87,28 +87,18 @@ function getNumericValue(
  * @param data XML data
  * @returns Object with posts, categories, tags, and authors
  */
-export async function parseWordPressXML(data: string): Promise<WordPressData> {
-  let xmlDoc: Document;
+export function parseWordPressXML(data: string): WordPressData {
+  // Use native DOMParser for XML parsing
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(data, "text/xml");
 
-  // Check if we're in Node.js environment
-  if (typeof window === "undefined") {
-    // Node.js environment - use jsdom
-    const { JSDOM } = await import("jsdom");
-    const dom = new JSDOM(data, { contentType: "text/xml" });
-    xmlDoc = dom.window.document;
-  } else {
-    // Browser environment - use native DOMParser
-    const parser = new DOMParser();
-    xmlDoc = parser.parseFromString(data, "text/xml");
-
-    // Check for parser errors in browser
-    const parserError = xmlDoc.querySelector("parsererror");
-    if (parserError) {
-      throw new Error(`XML parsing error: ${parserError.textContent}`);
-    }
+  // Check for parser errors
+  const parserError = xmlDoc.querySelector("parsererror");
+  if (parserError) {
+    throw new Error(`XML parsing error: ${parserError.textContent}`);
   }
 
-  // Check for parsing errors in jsdom
+  // Check for parsing errors (alternative check)
   if (xmlDoc.documentElement.tagName === "parsererror") {
     throw new Error(`XML parsing error: ${xmlDoc.documentElement.textContent}`);
   }

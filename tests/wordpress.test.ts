@@ -1,7 +1,6 @@
-// Test for WordPress XML parser using Node.js test runner
-import { test, describe } from "node:test";
+// Test for WordPress XML parser using Vitest
+import { test, describe, expect } from "vitest";
 import { readFileSync } from "fs";
-import assert from "node:assert";
 import { parseWordPressXML } from "../src/wordpress.ts";
 
 describe("WordPress XML Parser", () => {
@@ -9,12 +8,9 @@ describe("WordPress XML Parser", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
 
     // Assertions
-    assert.ok(xmlData.length > 0, "XML file should not be empty");
-    assert.ok(xmlData.includes("<?xml"), "Should contain XML declaration");
-    assert.ok(
-      xmlData.includes("<wp:") || xmlData.includes("wordpress"),
-      "Should be WordPress format"
-    );
+    expect(xmlData.length).toBeGreaterThan(0);
+    expect(xmlData).toContain("<?xml");
+    expect(xmlData.includes("<wp:") || xmlData.includes("wordpress")).toBeTruthy();
 
     console.log(
       `✅ XML file loaded successfully (${xmlData.length} characters)`
@@ -31,10 +27,10 @@ describe("WordPress XML Parser", () => {
     const authorCount = (xmlData.match(/<wp:author>/g) || []).length;
 
     // Assertions
-    assert.ok(postCount >= 0, "Should find items");
-    assert.ok(categoryCount >= 0, "Should find categories");
-    assert.ok(tagCount >= 0, "Should find tags");
-    assert.ok(authorCount >= 0, "Should find authors");
+    expect(postCount).toBeGreaterThanOrEqual(0);
+    expect(categoryCount).toBeGreaterThanOrEqual(0);
+    expect(tagCount).toBeGreaterThanOrEqual(0);
+    expect(authorCount).toBeGreaterThanOrEqual(0);
 
     console.log(
       `� Found: ${postCount} items, ${categoryCount} categories, ${tagCount} tags, ${authorCount} authors`
@@ -42,282 +38,199 @@ describe("WordPress XML Parser", () => {
   });
 
   test("TypeScript syntax validation", () => {
-    // Test TypeScript features work with --experimental-strip-types
+    // Test TypeScript features work with Vitest
     const testObject: { message: string; count: number } = {
       message: "TypeScript syntax works!",
       count: 42,
     };
 
-    assert.strictEqual(testObject.message, "TypeScript syntax works!");
-    assert.strictEqual(testObject.count, 42);
+    expect(testObject.message).toBe("TypeScript syntax works!");
+    expect(testObject.count).toBe(42);
 
     console.log("🎯 TypeScript type annotations work correctly");
   });
 
-  test("should parse WordPress XML and return structured data", async () => {
+  test("should parse WordPress XML and return structured data", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     // Test structure
-    assert.ok(result, "Should return a result object");
-    assert.ok(Array.isArray(result.posts), "Should return posts array");
-    assert.ok(
-      Array.isArray(result.categories),
-      "Should return categories array"
-    );
-    assert.ok(Array.isArray(result.tags), "Should return tags array");
-    assert.ok(Array.isArray(result.authors), "Should return authors array");
+    expect(result).toBeDefined();
+    expect(Array.isArray(result.posts)).toBe(true);
+    expect(Array.isArray(result.categories)).toBe(true);
+    expect(Array.isArray(result.tags)).toBe(true);
+    expect(Array.isArray(result.authors)).toBe(true);
 
     console.log(
       `📊 Parsed: ${result.posts.length} posts, ${result.categories.length} categories, ${result.tags.length} tags, ${result.authors.length} authors`
     );
   });
 
-  test("should parse authors correctly", async () => {
+  test("should parse authors correctly", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
-    assert.ok(result.authors.length > 0, "Should have authors");
+    expect(result.authors.length).toBeGreaterThan(0);
 
     const firstAuthor = result.authors[0];
-    assert.ok(
-      typeof firstAuthor.id === "number",
-      "Author should have numeric ID"
-    );
-    assert.ok(
-      typeof firstAuthor.login === "string",
-      "Author should have login"
-    );
-    assert.ok(
-      typeof firstAuthor.email === "string",
-      "Author should have email"
-    );
-    assert.ok(
-      typeof firstAuthor.displayName === "string",
-      "Author should have display name"
-    );
+    expect(typeof firstAuthor.id).toBe("number");
+    expect(typeof firstAuthor.login).toBe("string");
+    expect(typeof firstAuthor.email).toBe("string");
+    expect(typeof firstAuthor.displayName).toBe("string");
 
     console.log(
       `👥 First author: ${firstAuthor.displayName} (${firstAuthor.email})`
     );
   });
 
-  test("should parse categories correctly", async () => {
+  test("should parse categories correctly", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
-    assert.ok(result.categories.length > 0, "Should have categories");
+    expect(result.categories.length).toBeGreaterThan(0);
 
     const firstCategory = result.categories[0];
-    assert.ok(
-      typeof firstCategory.termId === "number",
-      "Category should have numeric term ID"
-    );
-    assert.ok(
-      typeof firstCategory.nicename === "string",
-      "Category should have nicename"
-    );
-    assert.ok(
-      typeof firstCategory.name === "string",
-      "Category should have name"
-    );
+    expect(typeof firstCategory.termId).toBe("number");
+    expect(typeof firstCategory.nicename).toBe("string");
+    expect(typeof firstCategory.name).toBe("string");
 
     console.log(
       `📁 First category: ${firstCategory.name} (${firstCategory.nicename})`
     );
   });
 
-  test("should parse tags correctly", async () => {
+  test("should parse tags correctly", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
-    assert.ok(result.tags.length > 0, "Should have tags");
+    expect(result.tags.length).toBeGreaterThan(0);
 
     const firstTag = result.tags[0];
-    assert.ok(
-      typeof firstTag.termId === "number",
-      "Tag should have numeric term ID"
-    );
-    assert.ok(typeof firstTag.slug === "string", "Tag should have slug");
-    assert.ok(typeof firstTag.name === "string", "Tag should have name");
+    expect(typeof firstTag.termId).toBe("number");
+    expect(typeof firstTag.slug).toBe("string");
+    expect(typeof firstTag.name).toBe("string");
 
     console.log(`🏷️ First tag: ${firstTag.name} (${firstTag.slug})`);
   });
 
-  test("should parse posts correctly", async () => {
+  test("should parse posts correctly", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
-    assert.ok(result.posts.length > 0, "Should have posts");
+    expect(result.posts.length).toBeGreaterThan(0);
 
     const firstPost = result.posts[0];
-    assert.ok(typeof firstPost.id === "number", "Post should have numeric ID");
-    assert.ok(typeof firstPost.title === "string", "Post should have title");
-    assert.ok(
-      typeof firstPost.content === "string",
-      "Post should have content"
-    );
-    assert.ok(
-      typeof firstPost.postType === "string",
-      "Post should have post type"
-    );
-    assert.strictEqual(
-      firstPost.postType,
-      "post",
-      "Post type should be 'post'"
-    );
-    assert.ok(
-      Array.isArray(firstPost.categories),
-      "Post should have categories array"
-    );
-    assert.ok(Array.isArray(firstPost.tags), "Post should have tags array");
-    assert.ok(Array.isArray(firstPost.meta), "Post should have meta array");
+    expect(typeof firstPost.id).toBe("number");
+    expect(typeof firstPost.title).toBe("string");
+    expect(typeof firstPost.content).toBe("string");
+    expect(typeof firstPost.postType).toBe("string");
+    expect(firstPost.postType).toBe("post");
+    expect(Array.isArray(firstPost.categories)).toBe(true);
+    expect(Array.isArray(firstPost.tags)).toBe(true);
+    expect(Array.isArray(firstPost.meta)).toBe(true);
 
     console.log(`📝 First post: "${firstPost.title}" (ID: ${firstPost.id})`);
   });
 
-  test("should handle posts with metadata", async () => {
+  test("should handle posts with metadata", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     // Find a post with metadata
     const postWithMeta = result.posts.find((post) => post.meta.length > 0);
-    assert.ok(postWithMeta, "Should find at least one post with metadata");
+    expect(postWithMeta).toBeDefined();
 
-    const firstMeta = postWithMeta.meta[0];
-    assert.ok(typeof firstMeta.key === "string", "Meta should have key");
-    assert.ok(typeof firstMeta.value === "string", "Meta should have value");
+    const firstMeta = postWithMeta!.meta[0];
+    expect(typeof firstMeta.key).toBe("string");
+    expect(typeof firstMeta.value).toBe("string");
 
     console.log(
       `🔧 Post metadata example: ${firstMeta.key} = ${firstMeta.value}`
     );
   });
 
-  test("should handle posts with categories and tags", async () => {
+  test("should handle posts with categories and tags", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     // Find a post with categories or tags
     const postWithTerms = result.posts.find(
       (post) => post.categories.length > 0 || post.tags.length > 0
     );
-    assert.ok(
-      postWithTerms,
-      "Should find at least one post with categories or tags"
-    );
+    expect(postWithTerms).toBeDefined();
 
-    if (postWithTerms.categories.length > 0) {
+    if (postWithTerms!.categories.length > 0) {
       console.log(
         `📂 Post "${
-          postWithTerms.title
-        }" has categories: ${postWithTerms.categories.join(", ")}`
+          postWithTerms!.title
+        }" has categories: ${postWithTerms!.categories.join(", ")}`
       );
     }
-    if (postWithTerms.tags.length > 0) {
+    if (postWithTerms!.tags.length > 0) {
       console.log(
-        `🏷️ Post "${postWithTerms.title}" has tags: ${postWithTerms.tags.join(
+        `🏷️ Post "${postWithTerms!.title}" has tags: ${postWithTerms!.tags.join(
           ", "
         )}`
       );
     }
   });
 
-  test("should validate post date fields", async () => {
+  test("should validate post date fields", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     const firstPost = result.posts[0];
-    assert.ok(
-      typeof firstPost.pubDate === "string",
-      "Post should have pubDate"
-    );
-    assert.ok(
-      typeof firstPost.postDate === "string",
-      "Post should have postDate"
-    );
-    assert.ok(
-      typeof firstPost.postDateGmt === "string",
-      "Post should have postDateGmt"
-    );
+    expect(typeof firstPost.pubDate).toBe("string");
+    expect(typeof firstPost.postDate).toBe("string");
+    expect(typeof firstPost.postDateGmt).toBe("string");
 
     console.log(
       `📅 Post dates - Published: ${firstPost.pubDate}, Post Date: ${firstPost.postDate}`
     );
   });
 
-  test("should handle numeric fields correctly", async () => {
+  test("should handle numeric fields correctly", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     const firstPost = result.posts[0];
-    assert.ok(typeof firstPost.id === "number", "Post ID should be number");
-    assert.ok(
-      typeof firstPost.postParent === "number",
-      "Post parent should be number"
-    );
-    assert.ok(
-      typeof firstPost.menuOrder === "number",
-      "Menu order should be number"
-    );
-    assert.ok(
-      typeof firstPost.isSticky === "number",
-      "Is sticky should be number"
-    );
+    expect(typeof firstPost.id).toBe("number");
+    expect(typeof firstPost.postParent).toBe("number");
+    expect(typeof firstPost.menuOrder).toBe("number");
+    expect(typeof firstPost.isSticky).toBe("number");
 
     console.log(
       `🔢 Numeric fields - ID: ${firstPost.id}, Parent: ${firstPost.postParent}, Menu: ${firstPost.menuOrder}, Sticky: ${firstPost.isSticky}`
     );
   });
 
-  test("should handle invalid XML gracefully", async () => {
+  test("should handle invalid XML gracefully", () => {
     const invalidXML = "<?xml version='1.0'?><invalid>unclosed tag";
 
-    try {
-      await parseWordPressXML(invalidXML);
-      assert.fail("Should throw error for invalid XML");
-    } catch (error) {
-      assert.ok(error instanceof Error, "Should throw an Error object");
-      // jsdom might have different error messages than browser DOMParser
-      assert.ok(
-        error.message.includes("XML parsing error") ||
-          error.message.includes("parsing") ||
-          error.message.includes("invalid") ||
-          error.message.includes("error"),
-        `Should mention parsing error, got: ${error.message}`
-      );
-      console.log(`❌ Correctly handled invalid XML: ${error.message}`);
-    }
+    expect(() => parseWordPressXML(invalidXML)).toThrow(/XML parsing error|parsing|invalid|error/i);
   });
 
-  test("should handle empty XML", async () => {
+  test("should handle empty XML", () => {
     const emptyXML = "<?xml version='1.0'?><rss><channel></channel></rss>";
-    const result = await parseWordPressXML(emptyXML);
+    const result = parseWordPressXML(emptyXML);
 
-    assert.strictEqual(result.posts.length, 0, "Should have no posts");
-    assert.strictEqual(
-      result.categories.length,
-      0,
-      "Should have no categories"
-    );
-    assert.strictEqual(result.tags.length, 0, "Should have no tags");
-    assert.strictEqual(result.authors.length, 0, "Should have no authors");
+    expect(result.posts.length).toBe(0);
+    expect(result.categories.length).toBe(0);
+    expect(result.tags.length).toBe(0);
+    expect(result.authors.length).toBe(0);
 
     console.log("✅ Correctly handled empty XML");
   });
 
-  test("should exclude non-post types", async () => {
+  test("should exclude non-post types", () => {
     const xmlData = readFileSync("./tests/example.xml", "utf8");
-    const result = await parseWordPressXML(xmlData);
+    const result = parseWordPressXML(xmlData);
 
     // All returned posts should have postType === "post"
     const invalidPosts = result.posts.filter(
       (post) => post.postType !== "post"
     );
-    assert.strictEqual(
-      invalidPosts.length,
-      0,
-      "Should only include posts with postType 'post'"
-    );
+    expect(invalidPosts.length).toBe(0);
 
     console.log(
       `✅ All ${result.posts.length} parsed items are actual posts (not attachments or other types)`
