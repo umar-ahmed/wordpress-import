@@ -10,7 +10,9 @@ describe("WordPress XML Parser", () => {
     // Assertions
     expect(xmlData.length).toBeGreaterThan(0);
     expect(xmlData).toContain("<?xml");
-    expect(xmlData.includes("<wp:") || xmlData.includes("wordpress")).toBeTruthy();
+    expect(
+      xmlData.includes("<wp:") || xmlData.includes("wordpress")
+    ).toBeTruthy();
 
     console.log(
       `✅ XML file loaded successfully (${xmlData.length} characters)`
@@ -207,7 +209,9 @@ describe("WordPress XML Parser", () => {
   test("should handle invalid XML gracefully", () => {
     const invalidXML = "<?xml version='1.0'?><invalid>unclosed tag";
 
-    expect(() => parseWordPressXML(invalidXML)).toThrow(/XML parsing error|parsing|invalid|error/i);
+    expect(() => parseWordPressXML(invalidXML)).toThrow(
+      /XML parsing error|parsing|invalid|error/i
+    );
   });
 
   test("should handle empty XML", () => {
