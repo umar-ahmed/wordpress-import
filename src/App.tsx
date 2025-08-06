@@ -1,12 +1,17 @@
-import { framer, CanvasNode } from "framer-plugin";
-import { useState, useEffect } from "react";
+import { framer, CanvasNode, useIsAllowedTo } from "framer-plugin";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
-framer.showUI({
-  position: "top right",
-  width: 240,
-  height: 95,
-});
+function ImportIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none">
+      <path
+        d="M 9 1.4 C 12.59 1.4 15.5 2.799 15.5 4.525 C 15.5 6.251 12.59 7.65 9 7.65 C 5.41 7.65 2.5 6.251 2.5 4.525 C 2.5 2.799 5.41 1.4 9 1.4 Z M 15.5 8.9 C 15.5 10.626 12.59 12.025 9 12.025 C 5.41 12.025 2.5 10.626 2.5 8.9 C 2.5 8.037 2.5 6.4 2.5 6.4 C 2.5 8.126 5.41 9.525 9 9.525 C 12.59 9.525 15.5 8.126 15.5 6.4 C 15.5 6.4 15.5 8.037 15.5 8.9 Z M 15.5 13.275 C 15.5 15.001 12.59 16.4 9 16.4 C 5.41 16.4 2.5 15.001 2.5 13.275 C 2.5 12.412 2.5 10.775 2.5 10.775 C 2.5 12.501 5.41 13.9 9 13.9 C 12.59 13.9 15.5 12.501 15.5 10.775 C 15.5 10.775 15.5 12.412 15.5 13.275 Z"
+        fill="rgb(0, 153, 255)"
+      ></path>
+    </svg>
+  );
+}
 
 function useSelection() {
   const [selection, setSelection] = useState<CanvasNode[]>([]);
@@ -19,8 +24,12 @@ function useSelection() {
 }
 
 export function App() {
+  const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
+
+  const form = useRef<HTMLFormElement>(null);
   const selection = useSelection();
   const layer = selection.length === 1 ? "layer" : "layers";
+  const [isDragging, setIsDragging] = useState(false);
 
   const handleAddSvg = async () => {
     await framer.addSVG({
@@ -29,21 +38,115 @@ export function App() {
     });
   };
 
+  useEffect(() => {
+    void framer.showUI({
+      width: 260,
+      height: 330,
+      resizable: false,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isAllowedToAddItems) return;
+    if (!form.current) return;
+
+    const handleDragOver = (event: DragEvent) => {
+      event.preventDefault();
+      setIsDragging(true);
+    };
+
+    const handleDragLeave = (event: DragEvent) => {
+      if (!event.relatedTarget) {
+        setIsDragging(false);
+      }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      event.preventDefault();
+      setIsDragging(false);
+
+      const file = event.dataTransfer?.files[0];
+      if (!file?.name.endsWith(".xml")) return;
+
+      const input = document.getElementById("file-input") as HTMLInputElement;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      input.files = dataTransfer.files;
+      form.current?.requestSubmit();
+    };
+
+    form.current.addEventListener("dragover", handleDragOver);
+    form.current.addEventListener("dragleave", handleDragLeave);
+    form.current.addEventListener("drop", handleDrop);
+
+    return () => {
+      form.current?.removeEventListener("dragover", handleDragOver);
+      form.current?.removeEventListener("dragleave", handleDragLeave);
+      form.current?.removeEventListener("drop", handleDrop);
+    };
+  }, [isAllowedToAddItems]);
+
   return (
-    <main>
-      <p>
-        Welcome! Check out the{" "}
-        <a
-          href="https://framer.com/developers/plugins/introduction"
-          target="_blank"
-        >
-          Docs
-        </a>{" "}
-        to start. You have {selection.length} {layer} selected.
-      </p>
-      <button className="framer-button-primary" onClick={handleAddSvg}>
-        Insert Logo
-      </button>
-    </main>
+    <form ref={form} className="import-collection">
+      <input
+        id="file-input"
+        type="file"
+        name="file"
+        className="file-input"
+        accept=".xml"
+        required
+        // onChange={handleFileChange}
+        disabled={!isAllowedToAddItems}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          opacity: 0,
+          cursor: "pointer",
+        }}
+      />
+
+      {isDragging && (
+        <div className="dropzone dragging">
+          <p>Drop XML file to import</p>
+        </div>
+      )}
+
+      {!isDragging && (
+        <>
+          <div className="intro">
+            <div className="logo">
+              <ImportIcon />
+            </div>
+            <div className="content">
+              <h2>Upload XML</h2>
+              <p>
+                In your WordPress admin, go to Tools &gt; Export. Choose "Posts"
+                instead of "All" to export. Click "Download Export File" to get
+                an .xml file
+              </p>
+            </div>
+          </div>
+
+          <button
+            className="framer-button-primary"
+            // onClick={(event) => {
+            //   event.preventDefault();
+            //   inputOpenedFromImportButton.current = true;
+
+            //   const input = document.getElementById(
+            //     "file-input"
+            //   ) as HTMLInputElement;
+            //   input.click();
+            // }}
+            disabled={!isAllowedToAddItems}
+            title={isAllowedToAddItems ? undefined : "Insufficient permissions"}
+          >
+            Upload File
+          </button>
+        </>
+      )}
+    </form>
   );
 }
