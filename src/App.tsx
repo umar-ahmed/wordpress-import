@@ -1,6 +1,7 @@
-import { framer, CanvasNode, useIsAllowedTo } from "framer-plugin";
+import { framer, useIsAllowedTo } from "framer-plugin";
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
+import { parseWordPressXML } from "./wordpress";
 
 function ImportIcon() {
   return (
@@ -13,30 +14,12 @@ function ImportIcon() {
   );
 }
 
-function useSelection() {
-  const [selection, setSelection] = useState<CanvasNode[]>([]);
-
-  useEffect(() => {
-    return framer.subscribeToSelection(setSelection);
-  }, []);
-
-  return selection;
-}
-
 export function App() {
   const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
 
   const form = useRef<HTMLFormElement>(null);
-  const selection = useSelection();
-  const layer = selection.length === 1 ? "layer" : "layers";
   const [isDragging, setIsDragging] = useState(false);
-
-  const handleAddSvg = async () => {
-    await framer.addSVG({
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path fill="#999" d="M20 0v8h-8L4 0ZM4 8h8l8 8h-8v8l-8-8Z"/></svg>`,
-      name: "Logo.svg",
-    });
-  };
+  const [data, setData] = useState<any>(null);
 
   useEffect(() => {
     void framer.showUI({
@@ -86,6 +69,27 @@ export function App() {
     };
   }, [isAllowedToAddItems]);
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.name.endsWith(".xml")) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const xmlData = e.target?.result as string;
+
+      if (!xmlData) return;
+
+      const parsedData = parseWordPressXML(xmlData);
+
+      setData(JSON.stringify(parsedData, null, 2));
+    };
+    reader.readAsText(file);
+  };
+
+  if (data) {
+    return <textarea className="imported-data" value={data.posts.length} />;
+  }
+
   return (
     <form ref={form} className="import-collection">
       <input
@@ -95,7 +99,7 @@ export function App() {
         className="file-input"
         accept=".xml"
         required
-        // onChange={handleFileChange}
+        onChange={handleFileChange}
         disabled={!isAllowedToAddItems}
         style={{
           position: "absolute",
@@ -131,17 +135,16 @@ export function App() {
 
           <button
             className="framer-button-primary"
-            // onClick={(event) => {
-            //   event.preventDefault();
-            //   inputOpenedFromImportButton.current = true;
-
-            //   const input = document.getElementById(
-            //     "file-input"
-            //   ) as HTMLInputElement;
-            //   input.click();
-            // }}
             disabled={!isAllowedToAddItems}
             title={isAllowedToAddItems ? undefined : "Insufficient permissions"}
+            onClick={(event) => {
+              event.preventDefault();
+
+              const input = document.getElementById(
+                "file-input"
+              ) as HTMLInputElement;
+              input.click();
+            }}
           >
             Upload File
           </button>

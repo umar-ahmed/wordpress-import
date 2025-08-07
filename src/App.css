@@ -86,3 +86,16 @@
 .intro p {
   color: var(--framer-color-text-tertiary);
 }
+
+.imported-data {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background-color: var(--framer-color-background);
+  color: var(--framer-color-text-primary);
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  border: none;
+}
