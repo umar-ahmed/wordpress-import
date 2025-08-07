@@ -77,16 +77,6 @@ export function App() {
         }
 
         setSelectedCollections(selections);
-
-        // If all collections are selected, go to upload step
-        if (
-          selections.posts &&
-          selections.authors &&
-          selections.categories &&
-          selections.tags
-        ) {
-          setStep("upload");
-        }
       } catch (error) {
         console.error("Failed to load collections:", error);
       }
@@ -148,6 +138,8 @@ export function App() {
       const parsedData = parseWordPressXML(xmlData);
 
       setData(JSON.stringify(parsedData, null, 2));
+
+      setStep("complete");
     };
     reader.readAsText(file);
   };
@@ -205,10 +197,6 @@ export function App() {
     );
   };
 
-  if (data) {
-    return <textarea className="imported-data" value={data.posts.length} />;
-  }
-
   if (step === "setup") {
     return (
       <div className="setup-collections">
@@ -258,83 +246,91 @@ export function App() {
           disabled={!canProceedToUpload()}
           onClick={() => setStep("upload")}
         >
-          Continue to Upload
+          Next
         </button>
       </div>
     );
   }
 
-  return (
-    <form ref={form} className="import-collection">
-      <input
-        id="file-input"
-        type="file"
-        name="file"
-        className="file-input"
-        accept=".xml"
-        required
-        onChange={handleFileChange}
-        disabled={!isAllowedToAddItems}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          opacity: 0,
-          cursor: "pointer",
-        }}
-      />
+  if (step === "upload") {
+    return (
+      <form ref={form} className="import-collection">
+        <input
+          id="file-input"
+          type="file"
+          name="file"
+          className="file-input"
+          accept=".xml"
+          required
+          onChange={handleFileChange}
+          disabled={!isAllowedToAddItems}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            opacity: 0,
+            cursor: "pointer",
+          }}
+        />
 
-      {isDragging && (
-        <div className="dropzone dragging">
-          <p>Drop XML file to import</p>
-        </div>
-      )}
-
-      {!isDragging && (
-        <>
-          <div className="intro">
-            <div className="logo">
-              <ImportIcon />
-            </div>
-            <div className="content">
-              <h2>Upload XML</h2>
-              <p>
-                In your WordPress admin, go to Tools &gt; Export. Choose "Posts"
-                instead of "All" to export. Click "Download Export File" to get
-                an .xml file
-              </p>
-            </div>
+        {isDragging && (
+          <div className="dropzone dragging">
+            <p>Drop XML file to import</p>
           </div>
+        )}
 
-          <div className="button-group">
-            <button
-              type="button"
-              className="framer-button-secondary"
-              onClick={() => setStep("setup")}
-            >
-              Back
-            </button>
-            <button
-              className="framer-button-primary"
-              disabled={!isAllowedToAddItems}
-              title={
-                isAllowedToAddItems ? undefined : "Insufficient permissions"
-              }
-              onClick={(event) => {
-                event.preventDefault();
+        {!isDragging && (
+          <>
+            <div className="intro">
+              <div className="logo">
+                <ImportIcon />
+              </div>
+              <div className="content">
+                <h2>Upload XML</h2>
+                <p>
+                  In your WordPress admin, go to Tools &gt; Export. Choose
+                  "Posts" instead of "All" to export. Click "Download Export
+                  File" to get an .xml file
+                </p>
+              </div>
+            </div>
 
-                const input = document.getElementById(
-                  "file-input"
-                ) as HTMLInputElement;
-                input.click();
-              }}
-            >
-              Upload File
-            </button>
-          </div>
-        </>
-      )}
-    </form>
-  );
+            <div className="button-group">
+              <button
+                type="button"
+                className="framer-button-secondary"
+                onClick={() => setStep("setup")}
+              >
+                Back
+              </button>
+              <button
+                className="framer-button-primary"
+                disabled={!isAllowedToAddItems}
+                title={
+                  isAllowedToAddItems ? undefined : "Insufficient permissions"
+                }
+                onClick={(event) => {
+                  event.preventDefault();
+
+                  const input = document.getElementById(
+                    "file-input"
+                  ) as HTMLInputElement;
+                  input.click();
+                }}
+              >
+                Upload File
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    );
+  }
+
+  if (step === "complete") {
+    return <textarea className="imported-data" value={data.posts.length} />;
+  }
+
+  return <div>Unexpected step</div>;
 }
