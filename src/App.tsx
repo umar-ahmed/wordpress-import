@@ -16,6 +16,9 @@ function ImportIcon() {
 
 export function App() {
   const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
+  const isAllowedToSaveCollectionPluginData = useIsAllowedTo(
+    "Collection.setPluginData"
+  );
 
   const form = useRef<HTMLFormElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -38,16 +41,58 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const loadCollections = async () => {
+    const loadCollectionsAndSelections = async () => {
       try {
         const allCollections = await framer.getCollections();
         setCollections(allCollections);
+
+        // Load saved selections by checking plugin data on each collection
+        const selections = {
+          posts: "",
+          authors: "",
+          categories: "",
+          tags: "",
+        };
+
+        for (const collection of allCollections) {
+          try {
+            const contentType = await collection.getPluginData("contentType");
+            if (
+              contentType &&
+              (contentType === "posts" ||
+                contentType === "authors" ||
+                contentType === "categories" ||
+                contentType === "tags")
+            ) {
+              selections[contentType as keyof typeof selections] =
+                collection.id;
+            }
+          } catch (error) {
+            // Ignore errors for individual collections
+            console.warn(
+              `Failed to load plugin data for collection ${collection.id}:`,
+              error
+            );
+          }
+        }
+
+        setSelectedCollections(selections);
+
+        // If all collections are selected, go to upload step
+        if (
+          selections.posts &&
+          selections.authors &&
+          selections.categories &&
+          selections.tags
+        ) {
+          setStep("upload");
+        }
       } catch (error) {
         console.error("Failed to load collections:", error);
       }
     };
 
-    loadCollections();
+    loadCollectionsAndSelections();
   }, []);
 
   useEffect(() => {
@@ -107,11 +152,48 @@ export function App() {
     reader.readAsText(file);
   };
 
-  const handleCollectionSelection = (type: string, collectionId: string) => {
-    setSelectedCollections((prev) => ({
-      ...prev,
+  const handleCollectionSelection = async (
+    type: string,
+    collectionId: string
+  ) => {
+    if (!isAllowedToSaveCollectionPluginData) {
+      framer.notify("You do not have permission to save collection settings.");
+      return;
+    }
+
+    const newSelections = {
+      ...selectedCollections,
       [type]: collectionId,
-    }));
+    };
+
+    setSelectedCollections(newSelections);
+
+    // Save content type to the collection's plugin data
+    try {
+      // First clear any previous selection for this type
+      const previousCollectionId =
+        selectedCollections[type as keyof typeof selectedCollections];
+      if (previousCollectionId) {
+        const previousCollection = collections.find(
+          (c) => c.id === previousCollectionId
+        );
+        if (previousCollection) {
+          await previousCollection.setPluginData("contentType", "");
+        }
+      }
+
+      // Set the content type on the new collection
+      if (collectionId) {
+        const selectedCollection = collections.find(
+          (c) => c.id === collectionId
+        );
+        if (selectedCollection) {
+          await selectedCollection.setPluginData("contentType", type);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to save collection content type:", error);
+    }
   };
 
   const canProceedToUpload = () => {
@@ -143,11 +225,13 @@ export function App() {
           </div>
         </div>
 
+        <hr />
+
         <div className="collection-selectors">
           {["posts", "authors", "categories", "tags"].map((type) => (
             <div key={type} className="collection-selector">
               <label htmlFor={`${type}-collection`}>
-                {type.charAt(0).toUpperCase() + type.slice(1)} Collection:
+                {type.charAt(0).toUpperCase() + type.slice(1)}
               </label>
               <select
                 id={`${type}-collection`}
@@ -157,7 +241,6 @@ export function App() {
                 onChange={(e) =>
                   handleCollectionSelection(type, e.target.value)
                 }
-                className="framer-select"
               >
                 <option value="">Select a collection...</option>
                 {collections.map((collection) => (
