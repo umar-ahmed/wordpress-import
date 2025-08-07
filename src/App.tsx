@@ -20,13 +20,34 @@ export function App() {
   const form = useRef<HTMLFormElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [data, setData] = useState<any>(null);
+  const [collections, setCollections] = useState<any[]>([]);
+  const [selectedCollections, setSelectedCollections] = useState({
+    posts: "",
+    authors: "",
+    categories: "",
+    tags: "",
+  });
+  const [step, setStep] = useState<"setup" | "upload" | "complete">("setup");
 
   useEffect(() => {
     void framer.showUI({
       width: 260,
-      height: 330,
+      height: 480,
       resizable: false,
     });
+  }, []);
+
+  useEffect(() => {
+    const loadCollections = async () => {
+      try {
+        const allCollections = await framer.getCollections();
+        setCollections(allCollections);
+      } catch (error) {
+        console.error("Failed to load collections:", error);
+      }
+    };
+
+    loadCollections();
   }, []);
 
   useEffect(() => {
@@ -86,8 +107,78 @@ export function App() {
     reader.readAsText(file);
   };
 
+  const handleCollectionSelection = (type: string, collectionId: string) => {
+    setSelectedCollections((prev) => ({
+      ...prev,
+      [type]: collectionId,
+    }));
+  };
+
+  const canProceedToUpload = () => {
+    return (
+      selectedCollections.posts &&
+      selectedCollections.authors &&
+      selectedCollections.categories &&
+      selectedCollections.tags
+    );
+  };
+
   if (data) {
     return <textarea className="imported-data" value={data.posts.length} />;
+  }
+
+  if (step === "setup") {
+    return (
+      <div className="setup-collections">
+        <div className="intro">
+          <div className="logo">
+            <ImportIcon />
+          </div>
+          <div className="content">
+            <h2>Setup Collections</h2>
+            <p>
+              First, create 4 empty collections in your Framer project for:
+              Posts, Authors, Categories, and Tags. Then select them below.
+            </p>
+          </div>
+        </div>
+
+        <div className="collection-selectors">
+          {["posts", "authors", "categories", "tags"].map((type) => (
+            <div key={type} className="collection-selector">
+              <label htmlFor={`${type}-collection`}>
+                {type.charAt(0).toUpperCase() + type.slice(1)} Collection:
+              </label>
+              <select
+                id={`${type}-collection`}
+                value={
+                  selectedCollections[type as keyof typeof selectedCollections]
+                }
+                onChange={(e) =>
+                  handleCollectionSelection(type, e.target.value)
+                }
+                className="framer-select"
+              >
+                <option value="">Select a collection...</option>
+                {collections.map((collection) => (
+                  <option key={collection.id} value={collection.id}>
+                    {collection.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+
+        <button
+          className="framer-button-primary"
+          disabled={!canProceedToUpload()}
+          onClick={() => setStep("upload")}
+        >
+          Continue to Upload
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -133,21 +224,32 @@ export function App() {
             </div>
           </div>
 
-          <button
-            className="framer-button-primary"
-            disabled={!isAllowedToAddItems}
-            title={isAllowedToAddItems ? undefined : "Insufficient permissions"}
-            onClick={(event) => {
-              event.preventDefault();
+          <div className="button-group">
+            <button
+              type="button"
+              className="framer-button-secondary"
+              onClick={() => setStep("setup")}
+            >
+              Back
+            </button>
+            <button
+              className="framer-button-primary"
+              disabled={!isAllowedToAddItems}
+              title={
+                isAllowedToAddItems ? undefined : "Insufficient permissions"
+              }
+              onClick={(event) => {
+                event.preventDefault();
 
-              const input = document.getElementById(
-                "file-input"
-              ) as HTMLInputElement;
-              input.click();
-            }}
-          >
-            Upload File
-          </button>
+                const input = document.getElementById(
+                  "file-input"
+                ) as HTMLInputElement;
+                input.click();
+              }}
+            >
+              Upload File
+            </button>
+          </div>
         </>
       )}
     </form>
