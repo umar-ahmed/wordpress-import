@@ -2,17 +2,9 @@ import { framer, useIsAllowedTo } from "framer-plugin";
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import { parseWordPressXML } from "./wordpress";
-
-function ImportIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none">
-      <path
-        d="M 9 1.4 C 12.59 1.4 15.5 2.799 15.5 4.525 C 15.5 6.251 12.59 7.65 9 7.65 C 5.41 7.65 2.5 6.251 2.5 4.525 C 2.5 2.799 5.41 1.4 9 1.4 Z M 15.5 8.9 C 15.5 10.626 12.59 12.025 9 12.025 C 5.41 12.025 2.5 10.626 2.5 8.9 C 2.5 8.037 2.5 6.4 2.5 6.4 C 2.5 8.126 5.41 9.525 9 9.525 C 12.59 9.525 15.5 8.126 15.5 6.4 C 15.5 6.4 15.5 8.037 15.5 8.9 Z M 15.5 13.275 C 15.5 15.001 12.59 16.4 9 16.4 C 5.41 16.4 2.5 15.001 2.5 13.275 C 2.5 12.412 2.5 10.775 2.5 10.775 C 2.5 12.501 5.41 13.9 9 13.9 C 12.59 13.9 15.5 12.501 15.5 10.775 C 15.5 10.775 15.5 12.412 15.5 13.275 Z"
-        fill="rgb(0, 153, 255)"
-      ></path>
-    </svg>
-  );
-}
+import { SetupStep } from "./components/SetupStep";
+import { UploadStep } from "./components/UploadStep";
+import { CompleteStep } from "./components/CompleteStep";
 
 export function App() {
   const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
@@ -44,7 +36,24 @@ export function App() {
     const loadCollectionsAndSelections = async () => {
       try {
         const allCollections = await framer.getCollections();
-        setCollections(allCollections);
+
+        // Filter to only show empty collections with no fields
+        const emptyCollections = [];
+        for (const collection of allCollections) {
+          try {
+            const items = await collection.getItems();
+
+            // Only include collections that have no fields and no items
+            if (items.length === 0) {
+              emptyCollections.push(collection);
+            }
+          } catch (error) {
+            // Skip collections we can't access
+            console.warn(`Failed to check collection ${collection.id}:`, error);
+          }
+        }
+
+        setCollections(emptyCollections);
 
         // Load saved selections by checking plugin data on each collection
         const selections = {
@@ -188,149 +197,32 @@ export function App() {
     }
   };
 
-  const canProceedToUpload = () => {
-    return (
-      selectedCollections.posts &&
-      selectedCollections.authors &&
-      selectedCollections.categories &&
-      selectedCollections.tags
-    );
-  };
-
-  if (step === "setup") {
-    return (
-      <div className="setup-collections">
-        <div className="intro">
-          <div className="logo">
-            <ImportIcon />
-          </div>
-          <div className="content">
-            <h2>Setup Collections</h2>
-            <p>
-              First, create 4 empty collections in your Framer project for:
-              Posts, Authors, Categories, and Tags. Then select them below.
-            </p>
-          </div>
-        </div>
-
-        <hr />
-
-        <div className="collection-selectors">
-          {["posts", "authors", "categories", "tags"].map((type) => (
-            <div key={type} className="collection-selector">
-              <label htmlFor={`${type}-collection`}>
-                {type.charAt(0).toUpperCase() + type.slice(1)}
-              </label>
-              <select
-                id={`${type}-collection`}
-                value={
-                  selectedCollections[type as keyof typeof selectedCollections]
-                }
-                onChange={(e) =>
-                  handleCollectionSelection(type, e.target.value)
-                }
-              >
-                <option value="">Select a collection...</option>
-                {collections.map((collection) => (
-                  <option key={collection.id} value={collection.id}>
-                    {collection.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-
-        <button
-          className="framer-button-primary"
-          disabled={!canProceedToUpload()}
-          onClick={() => setStep("upload")}
-        >
-          Next
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "upload") {
-    return (
-      <form ref={form} className="import-collection">
-        <input
-          id="file-input"
-          type="file"
-          name="file"
-          className="file-input"
-          accept=".xml"
-          required
-          onChange={handleFileChange}
-          disabled={!isAllowedToAddItems}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            opacity: 0,
-            cursor: "pointer",
-          }}
+  switch (step) {
+    case "setup":
+      return (
+        <SetupStep
+          collections={collections}
+          selectedCollections={selectedCollections}
+          onCollectionSelection={handleCollectionSelection}
+          onNext={() => setStep("upload")}
         />
+      );
 
-        {isDragging && (
-          <div className="dropzone dragging">
-            <p>Drop XML file to import</p>
-          </div>
-        )}
+    case "upload":
+      return (
+        <UploadStep
+          isAllowedToAddItems={isAllowedToAddItems}
+          isDragging={isDragging}
+          onFileChange={handleFileChange}
+          onBack={() => setStep("setup")}
+          form={form}
+        />
+      );
 
-        {!isDragging && (
-          <>
-            <div className="intro">
-              <div className="logo">
-                <ImportIcon />
-              </div>
-              <div className="content">
-                <h2>Upload XML</h2>
-                <p>
-                  In your WordPress admin, go to Tools &gt; Export. Choose
-                  "Posts" instead of "All" to export. Click "Download Export
-                  File" to get an .xml file
-                </p>
-              </div>
-            </div>
+    case "complete":
+      return <CompleteStep data={data} />;
 
-            <div className="button-group">
-              <button
-                type="button"
-                className="framer-button-secondary"
-                onClick={() => setStep("setup")}
-              >
-                Back
-              </button>
-              <button
-                className="framer-button-primary"
-                disabled={!isAllowedToAddItems}
-                title={
-                  isAllowedToAddItems ? undefined : "Insufficient permissions"
-                }
-                onClick={(event) => {
-                  event.preventDefault();
-
-                  const input = document.getElementById(
-                    "file-input"
-                  ) as HTMLInputElement;
-                  input.click();
-                }}
-              >
-                Upload File
-              </button>
-            </div>
-          </>
-        )}
-      </form>
-    );
+    default:
+      return <div>Unexpected step</div>;
   }
-
-  if (step === "complete") {
-    return <textarea className="imported-data" value={data.posts.length} />;
-  }
-
-  return <div>Unexpected step</div>;
 }

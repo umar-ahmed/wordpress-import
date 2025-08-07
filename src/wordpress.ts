@@ -1,9 +1,9 @@
-export interface PostMeta {
+export interface WordPressPostMeta {
   key: string;
   value: string;
 }
 
-export interface Post {
+export interface WordPressPost {
   id: number;
   title: string;
   link: string;
@@ -28,10 +28,10 @@ export interface Post {
   isSticky: number;
   categories: string[];
   tags: string[];
-  meta: PostMeta[];
+  meta: WordPressPostMeta[];
 }
 
-export interface Category {
+export interface WordPressCategory {
   termId: number;
   nicename: string;
   parent: string;
@@ -39,13 +39,13 @@ export interface Category {
   description?: string;
 }
 
-export interface Tag {
+export interface WordPressTag {
   termId: number;
   slug: string;
   name: string;
 }
 
-export interface Author {
+export interface WordPressAuthor {
   id: number;
   login: string;
   email: string;
@@ -55,10 +55,10 @@ export interface Author {
 }
 
 export interface WordPressData {
-  posts: Post[];
-  categories: Category[];
-  tags: Tag[];
-  authors: Author[];
+  posts: WordPressPost[];
+  categories: WordPressCategory[];
+  tags: WordPressTag[];
+  authors: WordPressAuthor[];
 }
 
 /**
@@ -103,15 +103,15 @@ export function parseWordPressXML(data: string): WordPressData {
     throw new Error(`XML parsing error: ${xmlDoc.documentElement.textContent}`);
   }
 
-  const posts: Post[] = [];
-  const categories: Category[] = [];
-  const tags: Tag[] = [];
-  const authors: Author[] = [];
+  const posts: WordPressPost[] = [];
+  const categories: WordPressCategory[] = [];
+  const tags: WordPressTag[] = [];
+  const authors: WordPressAuthor[] = [];
 
   // Parse authors
   const authorElements = xmlDoc.querySelectorAll("wp\\:author, author");
   authorElements.forEach((authorEl) => {
-    const author: Author = {
+    const author: WordPressAuthor = {
       id: getNumericValue(authorEl.querySelector("wp\\:author_id, author_id")),
       login: getCDATAContent(
         authorEl.querySelector("wp\\:author_login, author_login")
@@ -135,7 +135,7 @@ export function parseWordPressXML(data: string): WordPressData {
   // Parse categories
   const categoryElements = xmlDoc.querySelectorAll("wp\\:category, category");
   categoryElements.forEach((catEl) => {
-    const category: Category = {
+    const category: WordPressCategory = {
       termId: getNumericValue(catEl.querySelector("wp\\:term_id, term_id")),
       nicename: getCDATAContent(
         catEl.querySelector("wp\\:category_nicename, category_nicename")
@@ -154,7 +154,7 @@ export function parseWordPressXML(data: string): WordPressData {
   // Parse tags
   const tagElements = xmlDoc.querySelectorAll("wp\\:tag, tag");
   tagElements.forEach((tagEl) => {
-    const tag: Tag = {
+    const tag: WordPressTag = {
       termId: getNumericValue(tagEl.querySelector("wp\\:term_id, term_id")),
       slug: getCDATAContent(tagEl.querySelector("wp\\:tag_slug, tag_slug")),
       name: getCDATAContent(tagEl.querySelector("wp\\:tag_name, tag_name")),
@@ -188,7 +188,7 @@ export function parseWordPressXML(data: string): WordPressData {
       });
 
       // Extract post meta
-      const postMeta: PostMeta[] = [];
+      const postMeta: WordPressPostMeta[] = [];
       const metaElements = item.querySelectorAll("wp\\:postmeta, postmeta");
       metaElements.forEach((metaEl) => {
         const key = getCDATAContent(
@@ -200,7 +200,7 @@ export function parseWordPressXML(data: string): WordPressData {
         postMeta.push({ key, value });
       });
 
-      const post: Post = {
+      const post: WordPressPost = {
         id: getNumericValue(item.querySelector("wp\\:post_id, post_id")),
         title: getCDATAContent(item.querySelector("title")),
         link: getCDATAContent(item.querySelector("link")),
