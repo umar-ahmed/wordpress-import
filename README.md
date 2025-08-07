@@ -17,3 +17,10 @@ bun dev
 ```
 
 Learn more: https://www.framer.com/developers/plugins/introduction
+
+## Screenshots
+
+|                                                             |                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------- |
+| ![Setup Collections](./docs/images/1-setup-collections.png) | ![Upload CSV](./docs/images/2-upload-xml.png)           |
+| ![Import Summary](./docs/images/3-import-summary.png)       | ![Import Complete](./docs/images/4-import-complete.png) |
