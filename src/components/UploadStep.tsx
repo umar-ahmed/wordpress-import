@@ -1,20 +1,75 @@
+import { useEffect, useRef, useState } from "react";
+import { parseWordPressXML, WordPressData } from "../wordpress";
 import { ImportIcon } from "./ImportIcon";
+import { useIsAllowedTo } from "framer-plugin";
 
-interface UploadStepProps {
-  isAllowedToAddItems: boolean;
-  isDragging: boolean;
-  onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+export interface UploadStepProps {
   onBack: () => void;
-  form: React.RefObject<HTMLFormElement>;
+  onNext: (data: WordPressData) => void;
 }
 
-export function UploadStep({
-  isAllowedToAddItems,
-  isDragging,
-  onFileChange,
-  onBack,
-  form,
-}: UploadStepProps) {
+export function UploadStep({ onBack, onNext }: UploadStepProps) {
+  const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
+  const form = useRef<HTMLFormElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (!isAllowedToAddItems) return;
+    if (!form.current) return;
+
+    const handleDragOver = (event: DragEvent) => {
+      event.preventDefault();
+      setIsDragging(true);
+    };
+
+    const handleDragLeave = (event: DragEvent) => {
+      if (!event.relatedTarget) {
+        setIsDragging(false);
+      }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      event.preventDefault();
+      setIsDragging(false);
+
+      const file = event.dataTransfer?.files[0];
+      if (!file?.name.endsWith(".xml")) return;
+
+      const input = document.getElementById("file-input") as HTMLInputElement;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(file);
+      input.files = dataTransfer.files;
+      form.current?.requestSubmit();
+    };
+
+    form.current.addEventListener("dragover", handleDragOver);
+    form.current.addEventListener("dragleave", handleDragLeave);
+    form.current.addEventListener("drop", handleDrop);
+
+    return () => {
+      form.current?.removeEventListener("dragover", handleDragOver);
+      form.current?.removeEventListener("dragleave", handleDragLeave);
+      form.current?.removeEventListener("drop", handleDrop);
+    };
+  }, [isAllowedToAddItems]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.name.endsWith(".xml")) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const xmlData = e.target?.result as string;
+
+      if (!xmlData) return;
+
+      const parsedData = parseWordPressXML(xmlData);
+
+      onNext(parsedData);
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <form ref={form} className="import-collection">
       <input
@@ -24,7 +79,7 @@ export function UploadStep({
         className="file-input"
         accept=".xml"
         required
-        onChange={onFileChange}
+        onChange={handleFileChange}
         disabled={!isAllowedToAddItems}
         style={{
           position: "absolute",

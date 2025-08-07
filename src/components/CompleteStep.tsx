@@ -1,5 +1,7 @@
-interface CompleteStepProps {
-  data: any;
+import { WordPressData } from "../wordpress";
+
+export interface CompleteStepProps {
+  data: WordPressData;
 }
 
 export function CompleteStep({ data }: CompleteStepProps) {

@@ -1,27 +1,112 @@
-import { Collection } from "framer-plugin";
+import { Collection, framer, useIsAllowedTo } from "framer-plugin";
 import { ImportIcon } from "./ImportIcon";
 import {
   CollectionContentType,
   CollectionId,
   SelectedCollections,
 } from "../types";
+import {
+  clearCollectionContentType,
+  getCollectionByContentType,
+  getCollectionById,
+  getEmptyCollections,
+  setCollectionContentType,
+} from "../utils/framer";
+import { useEffect, useState } from "react";
 
-interface SetupStepProps {
-  collections: Collection[];
-  selectedCollections: SelectedCollections;
-  onCollectionSelection: (
-    type: CollectionContentType,
-    collectionId: CollectionId | null
-  ) => void;
+export interface SetupStepProps {
   onNext: () => void;
 }
 
-export function SetupStep({
-  collections,
-  selectedCollections,
-  onCollectionSelection,
-  onNext,
-}: SetupStepProps) {
+export function SetupStep({ onNext }: SetupStepProps) {
+  const isAllowedToSaveCollectionPluginData = useIsAllowedTo(
+    "Collection.setPluginData"
+  );
+
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [selectedCollections, setSelectedCollections] =
+    useState<SelectedCollections>({
+      posts: null,
+      authors: null,
+      categories: null,
+      tags: null,
+    });
+
+  useEffect(() => {
+    const loadCollectionsAndSelections = async () => {
+      try {
+        const emptyCollections = await getEmptyCollections();
+
+        setCollections(emptyCollections);
+
+        // Load saved selections by checking plugin data on each collection
+        const [
+          postsCollection,
+          authorsCollection,
+          categoriesCollection,
+          tagsCollection,
+        ] = await Promise.all([
+          getCollectionByContentType("posts"),
+          getCollectionByContentType("authors"),
+          getCollectionByContentType("categories"),
+          getCollectionByContentType("tags"),
+        ]);
+
+        const selections: SelectedCollections = {
+          posts: postsCollection ? postsCollection.id : null,
+          authors: authorsCollection ? authorsCollection.id : null,
+          categories: categoriesCollection ? categoriesCollection.id : null,
+          tags: tagsCollection ? tagsCollection.id : null,
+        };
+
+        setSelectedCollections(selections);
+      } catch (error) {
+        console.error("Failed to load collections:", error);
+      }
+    };
+
+    loadCollectionsAndSelections();
+  }, []);
+
+  const handleCollectionSelection = async (
+    type: CollectionContentType,
+    collectionId: CollectionId | null
+  ) => {
+    if (!isAllowedToSaveCollectionPluginData) {
+      framer.notify("You do not have permission to save collection settings.");
+      return;
+    }
+
+    const newSelections: SelectedCollections = {
+      ...selectedCollections,
+      [type]: collectionId,
+    };
+
+    setSelectedCollections(newSelections);
+
+    if (!collectionId) {
+      const collection = await getCollectionByContentType(type);
+
+      if (!collection) {
+        return;
+      }
+
+      // If no collection selected, clear the type
+      await clearCollectionContentType(collection);
+
+      return;
+    }
+
+    const collection = await getCollectionById(collectionId);
+
+    if (!collection) {
+      framer.notify(`Collection with ID ${collectionId} not found.`);
+      return;
+    }
+
+    await setCollectionContentType(collection, type);
+  };
+
   const canProceedToUpload = () => {
     return (
       selectedCollections.posts &&
@@ -62,9 +147,9 @@ export function SetupStep({
               }
               onChange={(e) => {
                 if (e.target.value === "") {
-                  onCollectionSelection(type, null);
+                  handleCollectionSelection(type, null);
                 } else {
-                  onCollectionSelection(type, e.target.value);
+                  handleCollectionSelection(type, e.target.value);
                 }
               }}
             >
