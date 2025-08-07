@@ -32,11 +32,15 @@ function Spinner() {
   );
 }
 
-export function Loading() {
+export interface LoadingProps {
+  message?: string;
+}
+
+export function Loading({ message = "Loading..." }: LoadingProps) {
   return (
     <div className="loading">
       <Spinner />
-      <p>Loading...</p>
+      <p>{message}</p>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import "./App.css";
 
 import { framer } from "framer-plugin";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { CompleteStep } from "./components/CompleteStep";
 import { SetupStep } from "./components/SetupStep";
 import { UploadStep } from "./components/UploadStep";
+import { Loading } from "./components/Loading";
 
 framer.showUI({
   width: 260,
@@ -19,20 +20,26 @@ export function App() {
 
   switch (step) {
     case "setup":
-      return <SetupStep onNext={() => setStep("upload")} />;
+      return (
+        <Suspense fallback={<Loading message="Loading collections" />}>
+          <SetupStep onNext={() => setStep("upload")} />
+        </Suspense>
+      );
 
     case "upload":
       return (
-        <UploadStep
-          onBack={() => {
-            setData("");
-            setStep("setup");
-          }}
-          onNext={(data) => {
-            setData(JSON.stringify(data, null, 2));
-            setStep("complete");
-          }}
-        />
+        <Suspense fallback={<Loading message="Processing XML file" />}>
+          <UploadStep
+            onBack={() => {
+              setData("");
+              setStep("setup");
+            }}
+            onNext={(data) => {
+              setData(JSON.stringify(data, null, 2));
+              setStep("complete");
+            }}
+          />
+        </Suspense>
       );
 
     case "complete":
