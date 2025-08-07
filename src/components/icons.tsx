@@ -8,3 +8,20 @@ export function ImportIcon() {
     </svg>
   );
 }
+
+export function CompleteIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <path
+        fill="rgba(94, 255, 0, 1)"
+        d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1.5 15l-5-5 1.414-1.414L10.5 14.172l7.086-7.086L19 8l-8.5 9z"
+      ></path>
+    </svg>
+  );
+}

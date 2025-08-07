@@ -1,6 +1,8 @@
 .import-collection,
 .manage-conflicts,
-.setup-collections {
+.setup-collections,
+.import-summary,
+.import-complete {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -11,6 +13,34 @@
 
 .import-collection {
   align-items: center;
+}
+
+.import-complete {
+  align-items: center;
+  justify-content: center;
+}
+
+.import-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  padding: 10px;
+  border-radius: 8px;
+  background-color: var(--framer-color-bg-secondary);
+  margin: 20px 0;
+}
+
+.import-summary-stats > dt {
+  text-align: left;
+}
+
+.import-summary-stats > dd {
+  text-align: right;
+}
+
+.import-summary-note {
+  font-size: 12px;
+  color: var(--framer-color-text-secondary);
 }
 
 .dropzone {
@@ -55,6 +85,17 @@
 .logo {
   color: var(--framer-color-text-tertiary);
   background-color: rgba(0, 153, 255, 0.1);
+  border-radius: 8px;
+  height: 30px;
+  width: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.complete {
+  color: var(--framer-color-text-tertiary);
+  background-color: rgba(94, 255, 0, 0.1);
   border-radius: 8px;
   height: 30px;
   width: 30px;

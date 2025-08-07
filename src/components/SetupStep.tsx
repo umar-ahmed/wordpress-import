@@ -13,7 +13,7 @@ import {
   getEmptyCollections,
   setCollectionContentType,
 } from "../utils/framer";
-import { ImportIcon } from "./ImportIcon";
+import { ImportIcon } from "./icons";
 
 export interface SetupStepProps {
   onNext: () => void;
