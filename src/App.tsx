@@ -1,10 +1,22 @@
-import { framer, useIsAllowedTo } from "framer-plugin";
+import { Collection, framer, useIsAllowedTo } from "framer-plugin";
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import { parseWordPressXML } from "./wordpress";
 import { SetupStep } from "./components/SetupStep";
 import { UploadStep } from "./components/UploadStep";
 import { CompleteStep } from "./components/CompleteStep";
+import {
+  clearCollectionContentType,
+  getCollectionByContentType,
+  getCollectionById,
+  getEmptyCollections,
+  setCollectionContentType,
+} from "./utils/framer";
+import {
+  CollectionContentType,
+  CollectionId,
+  SelectedCollections,
+} from "./types";
 
 export function App() {
   const isAllowedToAddItems = useIsAllowedTo("Collection.addItems");
@@ -15,13 +27,14 @@ export function App() {
   const form = useRef<HTMLFormElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [data, setData] = useState<any>(null);
-  const [collections, setCollections] = useState<any[]>([]);
-  const [selectedCollections, setSelectedCollections] = useState({
-    posts: "",
-    authors: "",
-    categories: "",
-    tags: "",
-  });
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [selectedCollections, setSelectedCollections] =
+    useState<SelectedCollections>({
+      posts: null,
+      authors: null,
+      categories: null,
+      tags: null,
+    });
   const [step, setStep] = useState<"setup" | "upload" | "complete">("setup");
 
   useEffect(() => {
@@ -35,55 +48,29 @@ export function App() {
   useEffect(() => {
     const loadCollectionsAndSelections = async () => {
       try {
-        const allCollections = await framer.getCollections();
-
-        // Filter to only show empty collections with no fields
-        const emptyCollections = [];
-        for (const collection of allCollections) {
-          try {
-            const items = await collection.getItems();
-
-            // Only include collections that have no fields and no items
-            if (items.length === 0) {
-              emptyCollections.push(collection);
-            }
-          } catch (error) {
-            // Skip collections we can't access
-            console.warn(`Failed to check collection ${collection.id}:`, error);
-          }
-        }
+        const emptyCollections = await getEmptyCollections();
 
         setCollections(emptyCollections);
 
         // Load saved selections by checking plugin data on each collection
-        const selections = {
-          posts: "",
-          authors: "",
-          categories: "",
-          tags: "",
-        };
+        const [
+          postsCollection,
+          authorsCollection,
+          categoriesCollection,
+          tagsCollection,
+        ] = await Promise.all([
+          getCollectionByContentType("posts"),
+          getCollectionByContentType("authors"),
+          getCollectionByContentType("categories"),
+          getCollectionByContentType("tags"),
+        ]);
 
-        for (const collection of allCollections) {
-          try {
-            const contentType = await collection.getPluginData("contentType");
-            if (
-              contentType &&
-              (contentType === "posts" ||
-                contentType === "authors" ||
-                contentType === "categories" ||
-                contentType === "tags")
-            ) {
-              selections[contentType as keyof typeof selections] =
-                collection.id;
-            }
-          } catch (error) {
-            // Ignore errors for individual collections
-            console.warn(
-              `Failed to load plugin data for collection ${collection.id}:`,
-              error
-            );
-          }
-        }
+        const selections: SelectedCollections = {
+          posts: postsCollection ? postsCollection.id : null,
+          authors: authorsCollection ? authorsCollection.id : null,
+          categories: categoriesCollection ? categoriesCollection.id : null,
+          tags: tagsCollection ? tagsCollection.id : null,
+        };
 
         setSelectedCollections(selections);
       } catch (error) {
@@ -154,47 +141,42 @@ export function App() {
   };
 
   const handleCollectionSelection = async (
-    type: string,
-    collectionId: string
+    type: CollectionContentType,
+    collectionId: CollectionId | null
   ) => {
     if (!isAllowedToSaveCollectionPluginData) {
       framer.notify("You do not have permission to save collection settings.");
       return;
     }
 
-    const newSelections = {
+    const newSelections: SelectedCollections = {
       ...selectedCollections,
       [type]: collectionId,
     };
 
     setSelectedCollections(newSelections);
 
-    // Save content type to the collection's plugin data
-    try {
-      // First clear any previous selection for this type
-      const previousCollectionId =
-        selectedCollections[type as keyof typeof selectedCollections];
-      if (previousCollectionId) {
-        const previousCollection = collections.find(
-          (c) => c.id === previousCollectionId
-        );
-        if (previousCollection) {
-          await previousCollection.setPluginData("contentType", "");
-        }
+    if (!collectionId) {
+      const collection = await getCollectionByContentType(type);
+
+      if (!collection) {
+        return;
       }
 
-      // Set the content type on the new collection
-      if (collectionId) {
-        const selectedCollection = collections.find(
-          (c) => c.id === collectionId
-        );
-        if (selectedCollection) {
-          await selectedCollection.setPluginData("contentType", type);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to save collection content type:", error);
+      // If no collection selected, clear the type
+      await clearCollectionContentType(collection);
+
+      return;
     }
+
+    const collection = await getCollectionById(collectionId);
+
+    if (!collection) {
+      framer.notify(`Collection with ID ${collectionId} not found.`);
+      return;
+    }
+
+    await setCollectionContentType(collection, type);
   };
 
   switch (step) {

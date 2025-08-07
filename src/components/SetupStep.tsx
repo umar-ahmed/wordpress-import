@@ -1,14 +1,18 @@
+import { Collection } from "framer-plugin";
 import { ImportIcon } from "./ImportIcon";
+import {
+  CollectionContentType,
+  CollectionId,
+  SelectedCollections,
+} from "../types";
 
 interface SetupStepProps {
-  collections: any[];
-  selectedCollections: {
-    posts: string;
-    authors: string;
-    categories: string;
-    tags: string;
-  };
-  onCollectionSelection: (type: string, collectionId: string) => void;
+  collections: Collection[];
+  selectedCollections: SelectedCollections;
+  onCollectionSelection: (
+    type: CollectionContentType,
+    collectionId: CollectionId | null
+  ) => void;
   onNext: () => void;
 }
 
@@ -45,7 +49,7 @@ export function SetupStep({
       <hr />
 
       <div className="collection-selectors">
-        {["posts", "authors", "categories", "tags"].map((type) => (
+        {(["posts", "authors", "categories", "tags"] as const).map((type) => (
           <div key={type} className="collection-selector">
             <label htmlFor={`${type}-collection`}>
               {type.charAt(0).toUpperCase() + type.slice(1)}
@@ -53,9 +57,16 @@ export function SetupStep({
             <select
               id={`${type}-collection`}
               value={
-                selectedCollections[type as keyof typeof selectedCollections]
+                selectedCollections[type as keyof typeof selectedCollections] ??
+                ""
               }
-              onChange={(e) => onCollectionSelection(type, e.target.value)}
+              onChange={(e) => {
+                if (e.target.value === "") {
+                  onCollectionSelection(type, null);
+                } else {
+                  onCollectionSelection(type, e.target.value);
+                }
+              }}
             >
               <option value="">Select collection...</option>
               {collections
