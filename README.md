@@ -1,6 +1,6 @@
-# Framer Plugin Template
+# WordPress Importer for Framer
 
-This is a template for using the Framer Plugin API in a TypeScript project.
+A Framer plugin to import WordPress XML export files into Framer Collections.
 
 ## Quickstart
 
