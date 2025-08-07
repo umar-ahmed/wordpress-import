@@ -1,5 +1,6 @@
-import { Collection, framer, useIsAllowedTo } from "framer-plugin";
-import { ImportIcon } from "./ImportIcon";
+import { framer, useIsAllowedTo } from "framer-plugin";
+import { useState } from "react";
+import { suspend } from "suspend-react";
 import {
   CollectionContentType,
   CollectionId,
@@ -12,7 +13,7 @@ import {
   getEmptyCollections,
   setCollectionContentType,
 } from "../utils/framer";
-import { useEffect, useState } from "react";
+import { ImportIcon } from "./ImportIcon";
 
 export interface SetupStepProps {
   onNext: () => void;
@@ -23,50 +24,34 @@ export function SetupStep({ onNext }: SetupStepProps) {
     "Collection.setPluginData"
   );
 
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [selectedCollections, setSelectedCollections] =
-    useState<SelectedCollections>({
-      posts: null,
-      authors: null,
-      categories: null,
-      tags: null,
-    });
+  const initialData = suspend(async () => {
+    const [
+      emptyCollections,
+      postsCollection,
+      authorsCollection,
+      categoriesCollection,
+      tagsCollection,
+    ] = await Promise.all([
+      getEmptyCollections(),
+      getCollectionByContentType("posts"),
+      getCollectionByContentType("authors"),
+      getCollectionByContentType("categories"),
+      getCollectionByContentType("tags"),
+    ]);
 
-  useEffect(() => {
-    const loadCollectionsAndSelections = async () => {
-      try {
-        const emptyCollections = await getEmptyCollections();
-
-        setCollections(emptyCollections);
-
-        // Load saved selections by checking plugin data on each collection
-        const [
-          postsCollection,
-          authorsCollection,
-          categoriesCollection,
-          tagsCollection,
-        ] = await Promise.all([
-          getCollectionByContentType("posts"),
-          getCollectionByContentType("authors"),
-          getCollectionByContentType("categories"),
-          getCollectionByContentType("tags"),
-        ]);
-
-        const selections: SelectedCollections = {
-          posts: postsCollection ? postsCollection.id : null,
-          authors: authorsCollection ? authorsCollection.id : null,
-          categories: categoriesCollection ? categoriesCollection.id : null,
-          tags: tagsCollection ? tagsCollection.id : null,
-        };
-
-        setSelectedCollections(selections);
-      } catch (error) {
-        console.error("Failed to load collections:", error);
-      }
+    const selections: SelectedCollections = {
+      posts: postsCollection ? postsCollection.id : null,
+      authors: authorsCollection ? authorsCollection.id : null,
+      categories: categoriesCollection ? categoriesCollection.id : null,
+      tags: tagsCollection ? tagsCollection.id : null,
     };
 
-    loadCollectionsAndSelections();
+    return { selections, emptyCollections };
   }, []);
+
+  const collections = initialData.emptyCollections;
+  const [selectedCollections, setSelectedCollections] =
+    useState<SelectedCollections>(initialData.selections);
 
   const handleCollectionSelection = async (
     type: CollectionContentType,
