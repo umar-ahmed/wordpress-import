@@ -35,6 +35,7 @@ export function App() {
               setStep("setup");
             }}
             onNext={(data) => {
+              console.log("data:", data);
               setData(JSON.stringify(data, null, 2));
               setStep("complete");
             }}

@@ -129,6 +129,7 @@ export function parseWordPressXML(data: string): WordPressData {
         authorEl.querySelector("wp\\:author_last_name, author_last_name")
       ),
     };
+    if (!author.id || !author.login) return; // Skip incomplete authors
     authors.push(author);
   });
 
@@ -148,6 +149,7 @@ export function parseWordPressXML(data: string): WordPressData {
         catEl.querySelector("wp\\:category_description, category_description")
       ),
     };
+    if (!category.termId || !category.nicename) return; // Skip incomplete categories
     categories.push(category);
   });
 
@@ -159,6 +161,7 @@ export function parseWordPressXML(data: string): WordPressData {
       slug: getCDATAContent(tagEl.querySelector("wp\\:tag_slug, tag_slug")),
       name: getCDATAContent(tagEl.querySelector("wp\\:tag_name, tag_name")),
     };
+    if (!tag.termId || !tag.slug) return; // Skip incomplete tags
     tags.push(tag);
   });
 
