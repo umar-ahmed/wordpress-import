@@ -15,7 +15,7 @@ framer.showUI({
 
 export function App() {
   const [step, setStep] = useState<"setup" | "upload" | "complete">("setup");
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<string>("");
 
   switch (step) {
     case "setup":
@@ -24,7 +24,10 @@ export function App() {
     case "upload":
       return (
         <UploadStep
-          onBack={() => setStep("setup")}
+          onBack={() => {
+            setData("");
+            setStep("setup");
+          }}
           onNext={(data) => {
             setData(JSON.stringify(data, null, 2));
             setStep("complete");

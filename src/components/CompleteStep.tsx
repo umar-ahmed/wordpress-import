@@ -1,9 +1,7 @@
-import { WordPressData } from "../wordpress";
-
 export interface CompleteStepProps {
-  data: WordPressData;
+  data: string;
 }
 
 export function CompleteStep({ data }: CompleteStepProps) {
-  return <textarea className="imported-data" value={data.posts.length} />;
+  return <textarea className="imported-data" value={data} />;
 }
